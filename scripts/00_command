@@ -1,0 +1,138 @@
+# 20260420
+# purpose of this analysis is to demo the RNA-seq pipeline
+mkdir data scripts results
+
+cd data
+./00_download_v6 # used to get fastq files
+
+cd ../scripts
+## AFTER LOOKNG AT DOWNLOADED FILES, R1 IS A NORMAL SIZE, BUT R2 IS VERY SHORT. OK
+
+python3 ~/cgebm/cgebm_pipelines/fastq_dir_to_samplesheet.py -st reverse -r1 _1.fastq.gz -r2 _2.fastq.gz ../data metadata.csv
+vi metadata.csv # add ample specific metadata
+cat metadata.csv | perl -ne 'chomp; /\,(\w+\,\w+\,\w+)\,\w+$/; $rslt = $1; $rslt =~ s/,/_/g; print "$_,$rslt\n"' > metadata2.csv # create a grouping var
+vi metadata2.csv
+
+# remove some files we dn't need after all
+rm *_2h_*
+rm Chall_*
+
+vi metadata2.csv
+
+~/cgebm/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata2.csv -R 10000 -E group -C "DS_1h-DS_0h|NAc_1h-NAc_0h|DSvNAc_1v0h=(DS_1h-DS_0h)-(NAc_1h-NAc_0h)|" -o mouse -F 0.05 -H "--upto 50000000 --tmo" -i # first 50M reads, --tmo only those mapped to known transcripts, up to 10k aligned to genes - not many map to genes
+#PROJ_SCRIPT_DIR=/uoa/home/s01lv1/sharedscratch/GSE158588_rnaseq_se_demo/scripts
+#SCRIPT_DIR=/uoa/scratch/shared/cgebm/cgebm_pipelines
+#METADATA_FILE=metadata2.csv
+#MIN_READS=10000
+#MAIN_EFFECTS=group
+#CONTRASTS=DS_1h-DS_0h|NAc_1h-NAc_0h|DSvNAc_1v0h=(DS_1h-DS_0h)-(NAc_1h-NAc_0h)|
+#ORG_NAME=mouse
+#FDR_THRESH=0.05
+#HISAT2_OPTS=--upto 50000000 --tmo
+#RM_DUPS=keepdups
+#IDX_BAM=indexbam
+#ERCC=noercc
+#FASTQ_DIRS=../data
+#ENDS=paired
+#F1EXT=_1.fastq.gz
+#F2EXT=_2.fastq.gz
+#ORG_DB=org.Mm.eg.db
+#ORG_DB_KEYTYPE=SYMBOL
+#ORG_DB_NCBIKEY=ENTREZID
+#MSIG_ORG_STR=mouse
+#KEGG_ORG_STR=mmu
+#OUT_PDF=../results/out_group.pdf
+#OUT_HTML=../results/run_edgeR.html
+#ENR_PDF=../results/enrichment/enr_group.pdf
+#../data
+#16 read1s and 16 read2s
+#alignments (pid 3219870) submitted for ../data. ALN_PIDS=:3219870
+#featureCounts (pid 3219871) submitted for 16 bam files.
+#differential expression (pid 3219872) submitted.
+
+
+# watch
+watch -n 10 "squeue --m"
+
+# process accounting
+sacct --parsable2 -j 3219870,3219871,3219872 --format=JobID,jobname,state,elapsed,ncpus,cputime | egrep -v "[0-9].(batch|extern)" | less # add cputime in spreadsheet
+# to test how long alignment might take in the course, try realigning the 'purified' reads, which are only a small subset of those aligned here.
+# also, can cap out the 'purified' reads
+
+
+# RESULTS WERE POOR. DOWNLOADED ALL FILES, WILL LOOK AT PCA THEN DECIDE ON WHAT GROUPS TO ANALYSE
+cd ../data
+./00_download_v4b # download all
+
+cd ../scripts
+python3 ~/cgebm/cgebm_pipelines/fastq_dir_to_samplesheet.py -st reverse -r1 _1.fastq.gz -r2 _2.fastq.gz ../data metadata3.csv
+# with edits, metadata4.csv was produced - only align r1s
+
+~/cgebm/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata4.csv -R 10000 -E group -C "Acute_DS_1h-Acute_DS_0h|Acute_NAc_1h-Acute_NAc_0h|Acute_DSvNAc_1v0h=(Acute_DS_1h-Acute_DS_0h)-(Acute_NAc_1h-Acute_NAc_0h)" -o mouse -F 1 -H "" -i # first run, only to PCA, align all, not confined to tx regions
+
+# 20260421 unprintable characters from Excel messing up the csv file. remove these and the CRs
+cat metadata4.csv | perl -ne 's/\r//; s/^\W+//; print' > metadata4_nocr.csv
+
+# take a subset of these for aligning
+head -n 4 metadata4_nocr.csv > metadata4_nocr_top.csv
+
+# edit pipeline to remove non-word characters at front of lines - should be ok, as the sample names should match file names, which should begin with perl \w word characters.
+# now just take top 4 lines with bad characters - pipeline should remove them
+head -n 4 metadata4.csv > metadata4_top.csv
+
+# run analysis
+~/sharedscratch/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata4_top.csv -R 10000 -E group -C "Acute_DS_1h-Acute_DS_0h|Acute_NAc_1h-Acute_NAc_0h|Acute_DSvNAc_1v0h=(Acute_DS_1h-Acute_DS_0h)-(Acute_NAc_1h-Acute_NAc_0h)" -o mouse -F 1 -H "" -i
+
+
+# 20260422 3 files aligning for ~18h, too long, redo analysis with --upto 50M, but now allowing reads aligning to either strand (-s 0 in align_hisat2.sh in pipeline) hopefully more than 10s of k reads mapped to genes
+~/sharedscratch/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata4_top.csv -R 10000 -E group -C "Acute_DS_1h-Acute_DS_0h|Acute_NAc_1h-Acute_NAc_0h|Acute_DSvNAc_1v0h=(Acute_DS_1h-Acute_DS_0h)-(Acute_NAc_1h-Acute_NAc_0h)" -o mouse -F 1 -H "--upto 50000000" -i
+
+# 20260423,24 analyse Acute and Chall, DS and NAc, at 0-2h
+(cd ../data && mv R1s_later otherR1)
+(cd ../data && mv Acute* otherR1)
+(cd ../data && mv otherR1/Acute_DS* otherR1/Acute_NAc* otherR1/Chall_DS* otherR1/Chall_NAc* . && mv *_4h_* otherR1/)
+(cd ../data && mv *_run0194_* *_run0215_* otherR1/)
+cat metadata4.csv | grep -v ^Chron | grep -v _4h_ | grep -v _2h_ | egrep -v "_run0(194|215)_" | egrep "(_DS_|_NAc_|,group,)" > metadata4_test.csv
+zcat ../data/Chall_NAc_0h_rep1_run0006_1.fastq.gz | grep -c ^.SRR127 # 20630788 reads in the largest file
+(cd ../data && mv *_2h_* otherR1/)
+rm -r ../results
+~/sharedscratch/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata4_test.csv -R 10000 -E group -C "Acute_DS_1h-Acute_DS_0h|Acute_NAc_1h-Acute_NAc_0h|Acute_DS_0h-Acute_NAc_0h|Acute_DS_1h-Acute_NAc_1h|Acute_DSvNAc_1v0h=(Acute_DS_1h-Acute_DS_0h)-(Acute_NAc_1h-Acute_NAc_0h)" -o mouse -F 1 -H "" -i
+#PROJ_SCRIPT_DIR=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/scripts
+#PPLN_SCRIPT_DIR=/uoa/scratch/users/s01lv1/cgebm_pipelines_test/rnaseq_pipeline/scripts
+#IMAGE_PATH=/uoa/scratch/users/s01lv1/cgebm_pipelines_test/images/louievdl_rstudio_450l.sif
+#R_LIBPATHS=/uoa/scratch/users/s01lv1/cgebm_pipelines_test/R4.5s
+#RESULT_DIR=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results
+#METADATA_FILE=metadata4_test.csv
+#MIN_READS=10000
+#GENE_COUNTS_FILTER=1,3
+#MAIN_EFFECTS=group
+#CONTRASTS=Acute_DS_1h-Acute_DS_0h|Acute_NAc_1h-Acute_NAc_0h|Acute_DS_0h-Acute_NAc_0h|Acute_DS_1h-Acute_NAc_1h|Acute_DSvNAc_1v0h=(Acute_DS_1h-Acute_DS_0h)-(Acute_NAc_1h-Acute_NAc_0h)
+#ORG_NAME=mouse
+#LFC_THRESH=0.0
+#FDR_THRESH=1
+#HISAT2_OPTS=
+#RM_DUPS=keepdups
+#IDX_BAM=indexbam
+#ERCC=noercc
+#FASTQ_DIRS=../data
+#ENDS=single
+#F1EXT=_1.fastq.gz
+#F2EXT=
+#XLSX_COUNTS_FILE=
+#ORG_DB=org.Mm.eg.db
+#ORG_DB_KEYTYPE=SYMBOL
+#ORG_DB_NCBIKEY=ENTREZID
+#MSIG_ORG_STR=mouse
+#MSIG_CATS_STR=C2,C5,H
+#KEGG_ORG_STR=mmu
+#OUT_PDF=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results/out_group.pdf
+#OUT_HTML=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results/run_edgeR.html
+#ENR_PDF=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results/enrichment/enr_group.pdf
+#../data
+#29 read1s and 0 read2s
+#ALN_PIDS=:3221231
+#alignments (pid 3221231) submitted for ../data. ALN_PIDS=:3221231
+#SBATCH_ALN_DEP=--dependency=afterok:3221231
+#featureCounts (pid 3221252) submitted for 29 bam files.
+#differential expression (pid 3221253) submitted.
+
