@@ -20,8 +20,8 @@ rm Chall_*
 vi metadata2.csv
 
 ~/cgebm/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata2.csv -R 10000 -E group -C "DS_1h-DS_0h|NAc_1h-NAc_0h|DSvNAc_1v0h=(DS_1h-DS_0h)-(NAc_1h-NAc_0h)|" -o mouse -F 0.05 -H "--upto 50000000 --tmo" -i # first 50M reads, --tmo only those mapped to known transcripts, up to 10k aligned to genes - not many map to genes
-#PROJ_SCRIPT_DIR=/uoa/home/s01lv1/sharedscratch/GSE158588_rnaseq_se_demo/scripts
-#SCRIPT_DIR=/uoa/scratch/shared/cgebm/cgebm_pipelines
+#PROJ_SCRIPT_DIR=~/sharedscratch/GSE158588_rnaseq_se_demo/scripts
+#SCRIPT_DIR=~/cgebm/cgebm_pipelines
 #METADATA_FILE=metadata2.csv
 #MIN_READS=10000
 #MAIN_EFFECTS=group
@@ -97,11 +97,11 @@ zcat ../data/Chall_NAc_0h_rep1_run0006_1.fastq.gz | grep -c ^.SRR127 # 20630788 
 (cd ../data && mv *_2h_* otherR1/)
 rm -r ../results
 ~/sharedscratch/cgebm_pipelines_test/rnaseq_ppln.sh -m metadata4_test.csv -R 10000 -E group -C "Acute_DS_1h-Acute_DS_0h|Acute_NAc_1h-Acute_NAc_0h|Acute_DS_0h-Acute_NAc_0h|Acute_DS_1h-Acute_NAc_1h|Acute_DSvNAc_1v0h=(Acute_DS_1h-Acute_DS_0h)-(Acute_NAc_1h-Acute_NAc_0h)" -o mouse -F 1 -H "" -i
-#PROJ_SCRIPT_DIR=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/scripts
-#PPLN_SCRIPT_DIR=/uoa/scratch/users/s01lv1/cgebm_pipelines_test/rnaseq_pipeline/scripts
-#IMAGE_PATH=/uoa/scratch/users/s01lv1/cgebm_pipelines_test/images/louievdl_rstudio_450l.sif
-#R_LIBPATHS=/uoa/scratch/users/s01lv1/cgebm_pipelines_test/R4.5s
-#RESULT_DIR=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results
+#PROJ_SCRIPT_DIR=~/sharedscratch/GSE158588_rnaseq_se_demo/scripts
+#PPLN_SCRIPT_DIR=~/sharedscratch/cgebm_pipelines_test/rnaseq_pipeline/scripts
+#IMAGE_PATH=~/sharedscratch/cgebm_pipelines_test/images/louievdl_rstudio_450l.sif
+#R_LIBPATHS=~/sharedscratch/cgebm_pipelines_test/R4.5s
+#RESULT_DIR=~/sharedscratch/GSE158588_rnaseq_se_demo/results
 #METADATA_FILE=metadata4_test.csv
 #MIN_READS=10000
 #GENE_COUNTS_FILTER=1,3
@@ -125,9 +125,9 @@ rm -r ../results
 #MSIG_ORG_STR=mouse
 #MSIG_CATS_STR=C2,C5,H
 #KEGG_ORG_STR=mmu
-#OUT_PDF=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results/out_group.pdf
-#OUT_HTML=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results/run_edgeR.html
-#ENR_PDF=/uoa/scratch/users/s01lv1/GSE158588_rnaseq_se_demo/results/enrichment/enr_group.pdf
+#OUT_PDF=~/sharedscratch/GSE158588_rnaseq_se_demo/results/out_group.pdf
+#OUT_HTML=~/sharedscratch/GSE158588_rnaseq_se_demo/results/run_edgeR.html
+#ENR_PDF=~/sharedscratch/GSE158588_rnaseq_se_demo/results/enrichment/enr_group.pdf
 #../data
 #29 read1s and 0 read2s
 #ALN_PIDS=:3221231
